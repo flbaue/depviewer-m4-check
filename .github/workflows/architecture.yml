@@ -1,0 +1,35 @@
+name: architecture
+
+# Checks FR-049 of depviewer (https://github.com/flbaue/depviewer/pull/60): a pull request that adds
+# a layer violation shows an annotation from code scanning at the offending line. The binary is
+# built from the branch under test, as no release has SARIF yet.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  depviewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Get the depviewer branch under test
+        run: git clone --depth 1 --branch implement/m4-code-review https://github.com/flbaue/depviewer.git "$RUNNER_TEMP/depviewer"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ runner.temp }}/depviewer/go.mod
+          cache: false
+      - name: Build the depviewer binary of that branch
+        run: cd "$RUNNER_TEMP/depviewer" && scripts/build-binaries.sh "$RUNNER_TEMP/bin" "" linux/amd64
+      - uses: flbaue/depviewer@implement/m4-code-review
+        with:
+          binary: ${{ runner.temp }}/bin/depviewer-linux-amd64
+          baseline: baseline.json
