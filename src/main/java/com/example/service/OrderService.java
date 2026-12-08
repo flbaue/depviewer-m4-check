@@ -18,6 +18,7 @@ public class OrderService {
         Order order = new Order(customer);
         order.setStatus(Status.PLACED);
         repository.save(order);
+        new com.example.infra.InMemoryOrderRepository().save(order);
         return order;
     }
 
